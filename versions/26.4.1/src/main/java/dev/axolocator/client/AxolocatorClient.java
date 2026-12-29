@@ -322,7 +322,7 @@ public final class AxolocatorClient implements ClientModInitializer {
         Minecraft c=Minecraft.getInstance();List<Entity> out=new ArrayList<>();if(c.level==null)return out;
         Set<Integer> ids=new HashSet<>();
         for(var e:RESULTS.entrySet()){SearchResult r=e.getValue();
-            if((r.type().equals("ENTITY")||r.type().equals("DROPPED ITEM"))&&shouldHighlight(e.getKey()))ids.add(r.entityId());
+            if(r.type().equals("AXOLOTL")&&shouldHighlight(e.getKey()))ids.add(r.entityId());
         }
         for(Entity e:c.level.entitiesForRendering())if(ids.contains(e.getId()))out.add(e);
         return out;
