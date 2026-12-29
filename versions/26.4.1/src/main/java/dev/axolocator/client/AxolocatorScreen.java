@@ -28,6 +28,8 @@ public final class AxolocatorScreen extends Screen {
         searchBox.setValue(AxolocatorClient.query());
         searchBox.setResponder(AxolocatorClient::setQuery);
         addRenderableWidget(searchBox);
+        setFocused(searchBox);
+        searchBox.setFocused(true);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g){
         int w=Math.min(PW,width-24),h=Math.min(PH,height-24),x=px,y=py;
