@@ -30,7 +30,7 @@ public final class AxolocatorWorldRenderer {
     // Fabric's staged-buffer pattern avoids manual GPU buffer mapping, a likely source
     // of the previous Vulkan instability. No depth attachment means markers show through walls.
     private static final RenderPipeline THROUGH_WALLS = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath("nexusbasefinder", "pipeline/item_markers"))
+            .withLocation(Identifier.fromNamespaceAndPath("axolocator", "pipeline/axolotl_markers"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withFragmentShader("core/position_color")
