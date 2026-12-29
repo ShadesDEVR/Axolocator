@@ -8,91 +8,112 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 public final class AxolocatorScreen extends Screen {
-    private static final int PW=560, PH=430, RH=38;
-    private int px,py,scroll;
+    private static final int PW=560, PH=430, RH=40;
+    private int px,py,scroll,panelW,panelH,controlsTop,listTop;
     private EditBox searchBox;
     public AxolocatorScreen(){ super(Component.literal("Axolocator")); }
 
-    private void text(GuiGraphicsExtractor g,String s,int x,int y,int c){ g.text(font,s,x,y,c); }
+    private void text(GuiGraphicsExtractor g,String s,int x,int y,int c){ g.text(font,fit(s,Math.max(20,panelW-44)),x,y,c); }
+    private String fit(String s,int max){
+        if(font.width(s)<=max)return s;
+        String suffix="…"; int end=s.length();
+        while(end>0&&font.width(s.substring(0,end)+suffix)>max)end--;
+        return s.substring(0,end)+suffix;
+    }
     private void button(GuiGraphicsExtractor g,String s,int x,int y,int w,int h,int color){
         g.fill(x,y,x+w,y+h,color);
-        text(g,s,x+(w-font.width(s))/2,y+(h-9)/2,0xFFF0FAFF);
+        String label=fit(s,Math.max(12,w-12));
+        text(g,label,x+(w-font.width(label))/2,y+(h-9)/2,0xFFF0FAFF);
     }
+    private boolean narrow(){return panelW<500;}
     @Override protected void init(){
-        px=Math.max(12,(width-Math.min(PW,width-24))/2);
-        py=Math.max(12,(height-Math.min(PH,height-24))/2);
-        int w=Math.min(PW,width-24);
-        searchBox=new EditBox(font,px+20,py+60,w-40,22,Component.literal("Axolotl search"));
+        panelW=Math.max(1,Math.min(PW,width-16));
+        panelH=Math.max(1,Math.min(PH,height-16));
+        px=Math.max(8,(width-panelW)/2); py=Math.max(8,(height-panelH)/2);
+        controlsTop=92;
+        listTop=narrow()?166:132;
+        searchBox=new EditBox(font,px+16,py+60,Math.max(1,panelW-32),22,Component.literal("Axolotl search"));
         searchBox.setMaxLength(80);
-        searchBox.setHint(Component.literal("Try: axolotl, pink axolotl, blue axolotl, wild axolotl"));
+        searchBox.setHint(Component.literal("Search: pink axolotl, blue axolotl, white axolotl"));
         searchBox.setValue(AxolocatorClient.query());
         searchBox.setResponder(AxolocatorClient::setQuery);
         addRenderableWidget(searchBox);
-        setFocused(searchBox);
-        searchBox.setFocused(true);
+        setFocused(searchBox); searchBox.setFocused(true);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g){
-        int w=Math.min(PW,width-24),h=Math.min(PH,height-24),x=px,y=py;
+        int x=px,y=py,w=panelW,h=panelH;
         g.fill(0,0,width,height,0x99030A12);
         g.fill(x,y,x+w,y+h,0xF0111D2A);
-        g.fill(x,y,x+w,y+5,0xFF35D9CF);
-        text(g,"AXOLOCATOR",x+20,y+17,0xFFFFFFFF);
-        text(g,"AXOLOTL RADAR  ·  LIVE VARIANT TRACKING",x+20,y+35,0xFF8EA9C1);
-        text(g,"Press = to open  ·  Change the key in Options > Controls",x+20,y+51,0xFF718BA3);
-
-        button(g,"RESCAN",x+w-112,y+17,92,27,0xFF205A64);
-        button(g,"SELECT ALL",x+20,y+92,92,27,0xFF24475A);
-        button(g,"CLEAR SELECTION",x+120,y+92,126,27,0xFF24475A);
-        button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",x+254,y+92,126,27,
-                AxolocatorClient.highlightsEnabled()?0xFF176B60:0xFF60404A);
-        button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),x+388,y+92,152,27,0xFF24475A);
-
-        g.fill(x+20,y+130,x+w-20,y+131,0xFF304657);
-        text(g,"AXOLOTLS FOUND",x+22,y+142,0xFF83A6BE);
-        text(g,"VARIANT COLOUR OUTLINES",x+w-210,y+142,0xFF83A6BE);
+        g.fill(x,y,x+w,y+4,0xFF35D9CF);
+        text(g,"AXOLOCATOR",x+16,y+14,0xFFFFFFFF);
+        text(g,"LIVE AXOLOTL RADAR  ·  "+(AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF"),x+16,y+33,0xFF8EA9C1);
+        button(g,"RESCAN",x+w-94,y+14,78,27,0xFF205A64);
+        if(narrow()){
+            int gap=6,bw=(w-38)/2;
+            button(g,"SELECT ALL",x+16,y+controlsTop,bw,27,0xFF24475A);
+            button(g,"CLEAR",x+22+bw,y+controlsTop,bw,27,0xFF24475A);
+            button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS: ON":"HIGHLIGHTS: OFF",x+16,y+controlsTop+32,bw,27,
+                    AxolocatorClient.highlightsEnabled()?0xFF176B60:0xFF60404A);
+            button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),x+22+bw,y+controlsTop+32,bw,27,0xFF24475A);
+        }else{
+            int gap=6,bw=(w-32-gap*3)/4, bx=x+16;
+            button(g,"SELECT ALL",bx,y+controlsTop,bw,27,0xFF24475A);
+            button(g,"CLEAR SELECTION",bx+bw+gap,y+controlsTop,bw,27,0xFF24475A);
+            button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",bx+(bw+gap)*2,y+controlsTop,bw,27,
+                    AxolocatorClient.highlightsEnabled()?0xFF176B60:0xFF60404A);
+            button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),bx+(bw+gap)*3,y+controlsTop,bw,27,0xFF24475A);
+        }
+        g.fill(x+16,y+listTop-9,x+w-16,y+listTop-8,0xFF304657);
+        text(g,"AXOLOTLS FOUND  ·  VARIANT COLOUR OUTLINES",x+18,y+listTop,0xFF83A6BE);
         List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
-        int top=y+162, visible=Math.max(0,Math.min(6,(h-213)/RH));
+        int top=y+listTop+18,footer=y+h-54;
+        int visible=Math.max(0,Math.min(7,(footer-top-8)/RH));
         if(rs.isEmpty()){
-            text(g,"No axolotls detected yet.",x+26,top+25,0xFFE6F4FA);
-            text(g,"Move near loaded water areas, then press RESCAN.",x+26,top+44,0xFF88A4BA);
-            text(g,"Axolocator can only detect entities currently loaded by your client.",x+26,top+64,0xFF68849B);
-        } else {
+            text(g,"No axolotls detected yet.",x+20,top+16,0xFFE6F4FA);
+            text(g,"Move near loaded water areas or press RESCAN.",x+20,top+35,0xFF88A4BA);
+            text(g,"Only entities currently loaded by your client can be found.",x+20,top+54,0xFF68849B);
+        }else{
             for(int i=0;i<visible&&i+scroll<rs.size();i++){
                 var r=rs.get(i+scroll); int ry=top+i*RH;
                 boolean selected=!AxolocatorClient.selectionMode()||AxolocatorClient.isSelected(r);
-                int c=r.color();
-                g.fill(x+20,ry,x+w-20,ry+RH-3,selected?0xFF1C3040:0xFF172431);
-                g.fill(x+27,ry+9,x+43,ry+25,c);
-                text(g,selected?"✓":"○",x+48,ry+7,selected?0xFFBDFBF3:0xFF6E8799);
-                text(g,r.name(),x+70,ry+6,0xFFF0F8FC);
-                text(g,AxolocatorClient.distance(r),x+70,ry+21,0xFF8AA8BE);
-                text(g,"X "+r.pos().getX()+"  Y "+r.pos().getY()+"  Z "+r.pos().getZ(),
-                        x+w-225,ry+13,0xFFBDFBF3);
+                g.fill(x+16,ry,x+w-16,ry+RH-3,selected?0xFF1C3040:0xFF172431);
+                g.fill(x+22,ry+10,x+36,ry+24,r.color());
+                text(g,r.name(),x+44,ry+5,0xFFF0F8FC);
+                String detail="X "+r.pos().getX()+"  Y "+r.pos().getY()+"  Z "+r.pos().getZ()+"  ·  "+AxolocatorClient.distance(r);
+                text(g,detail,x+44,ry+21,0xFF9AB5C9);
             }
         }
-        int footer=y+h-57;
-        g.fill(x+20,footer,x+w-20,footer+1,0xFF304657);
-        String nearby=AxolocatorClient.nearbyMobSummary();
-        text(g,nearby,x+22,footer+10,0xFF9AB5C9);
-        text(g,rs.size()+" axolotl(s) · sorted nearest first · click a row to isolate highlights",
-                x+22,footer+29,0xFF718BA3);
+        g.fill(x+16,footer,x+w-16,footer+1,0xFF304657);
+        text(g,AxolocatorClient.nearbyMobSummary(),x+18,footer+9,0xFF9AB5C9);
+        text(g,"/axolocator · /axolocator toggle · /axolocator scan · H toggles highlights",x+18,footer+27,0xFF718BA3);
         super.extractRenderState(g);
     }
-
     @Override public boolean mouseClicked(MouseButtonEvent click,boolean doubleClick){
         if(click.button()!=0)return super.mouseClicked(click,doubleClick);
-        double mx=click.x(),my=click.y();
-        int w=Math.min(PW,width-24),x=px,y=py;
-        if(mx>=x+w-112&&mx<=x+w-20&&my>=y+17&&my<=y+44){AxolocatorClient.rescan();scroll=0;return true;}
-        if(my>=y+92&&my<=y+119){
-            if(mx>=x+20&&mx<=x+112)AxolocatorClient.selectAll();
-            else if(mx>=x+120&&mx<=x+246)AxolocatorClient.clearSelection();
-            else if(mx>=x+254&&mx<=x+380)AxolocatorClient.toggleHighlights();
-            else if(mx>=x+388&&mx<=x+540)AxolocatorClient.cycleOutlineColor();
+        double mx=click.x(),my=click.y(); int x=px,y=py,w=panelW;
+        if(mx>=x+w-94&&mx<=x+w-16&&my>=y+14&&my<=y+41){AxolocatorClient.rescan();scroll=0;return true;}
+        if(narrow()){
+            int bw=(w-38)/2,top=y+controlsTop;
+            if(my>=top&&my<=top+27){
+                if(mx>=x+16&&mx<=x+16+bw)AxolocatorClient.selectAll();
+                else if(mx>=x+22+bw&&mx<=x+22+bw+bw)AxolocatorClient.clearSelection();
+                return true;
+            }
+            if(my>=top+32&&my<=top+59){
+                if(mx>=x+16&&mx<=x+16+bw)AxolocatorClient.toggleHighlights();
+                else if(mx>=x+22+bw&&mx<=x+22+bw+bw)AxolocatorClient.cycleOutlineColor();
+                return true;
+            }
+        }else if(my>=y+controlsTop&&my<=y+controlsTop+27){
+            int gap=6,bw=(w-32-gap*3)/4,bx=x+16;
+            if(mx>=bx&&mx<bx+bw)AxolocatorClient.selectAll();
+            else if(mx>=bx+bw+gap&&mx<bx+(bw+gap)*2)AxolocatorClient.clearSelection();
+            else if(mx>=bx+(bw+gap)*2&&mx<bx+(bw+gap)*3)AxolocatorClient.toggleHighlights();
+            else if(mx>=bx+(bw+gap)*3&&mx<=x+w-16)AxolocatorClient.cycleOutlineColor();
             return true;
         }
-        int top=y+162;
-        if(mx>=x+20&&mx<=x+w-20&&my>=top&&my<y+Math.min(PH,height-24)-57){
+        int top=y+listTop+18,footer=y+panelH-54;
+        if(mx>=x+16&&mx<=x+w-16&&my>=top&&my<footer){
             int index=scroll+(int)((my-top)/RH);
             List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
             if(index>=0&&index<rs.size())AxolocatorClient.toggleSelection(rs.get(index));
@@ -101,7 +122,7 @@ public final class AxolocatorScreen extends Screen {
         return super.mouseClicked(click,doubleClick);
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
-        int max=Math.max(0,AxolocatorClient.results().size()-6);
+        int max=Math.max(0,AxolocatorClient.results().size()-7);
         scroll=Math.max(0,Math.min(max,scroll-(int)Math.signum(vertical)*3));
         return true;
     }
