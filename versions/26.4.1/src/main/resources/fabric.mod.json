@@ -1,0 +1,7 @@
+{
+ "schemaVersion":1,"id":"axolocator","version":"${version}","name":"Axolocator",
+ "description":"Find nearby loaded axolotls with variant-coloured through-wall highlights and coordinates.",
+ "authors":["Nexus"],"license":"MIT","environment":"client",
+ "entrypoints":{"client":["dev.axolocator.client.AxolocatorClient"]},
+ "depends":{"fabricloader":">=0.20.0","minecraft":"26.4.1","java":">=25","fabric-api":"*"}
+}
