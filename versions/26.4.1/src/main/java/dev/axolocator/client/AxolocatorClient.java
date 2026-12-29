@@ -17,13 +17,13 @@ import java.util.*;
 public final class AxolocatorClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY=KeyMapping.Category.register(Identifier.fromNamespaceAndPath("axolocator","main"));
     private static KeyMapping openKey;
-    private static final int BLOCKS_PER_TICK=12288, MAX_RESULTS=1000;
+    private static final int BLOCKS_PER_TICK=12288, MAX_RESULTS=300;
     private static final List<Long> SCAN_CHUNKS=new ArrayList<>();
     private static final Set<Long> SCANNED_CHUNKS=new HashSet<>();
     private static final Map<String,SearchResult> RESULTS=new LinkedHashMap<>();
     private static final Set<String> SELECTED=new HashSet<>();
     private static String query="axolotl";
-    private static SearchFilter filter=SearchFilter.ALL;
+    private static SearchFilter filter=SearchFilter.ENTITIES;
     private static boolean selectionMode=false,highlightsEnabled=true;
     private static final int[] OUTLINE_COLORS={0x20D6C7,0xFF5A36,0xFFE04B,0xB56CFF,0x50E36B,0xFFFFFF};
     private static final String[] OUTLINE_COLOR_NAMES={"CYAN","ORANGE","YELLOW","PURPLE","GREEN","WHITE"};
@@ -39,15 +39,8 @@ public final class AxolocatorClient implements ClientModInitializer {
             if(client.level==null||client.player==null){resetWorldState();return;}
             if(query.isBlank()&&filter!=SearchFilter.ENTITIES)return;
             refreshTicks++;
-            if(filter!=SearchFilter.ITEMS&&filter!=SearchFilter.ENTITIES){
-                if(refreshTicks%40==1)refreshChunkQueue(client);
-                scanNextLoadedChunks(client,BLOCKS_PER_TICK);
-            }
-            if(client.player.tickCount%10==0){
-                if(filter!=SearchFilter.BLOCKS&&!query.isBlank())scanDroppedItems(client);
-                if(filter==SearchFilter.ALL||filter==SearchFilter.ENTITIES)scanEntities(client);
-            }
-            pruneChangedBlockResults(client);
+            // Axolocator scans entities only; it never walks block volumes or inventories.
+            if(client.player.tickCount%5==0)scanEntities(client);
         });
     }
     static void setQuery(String value){
@@ -62,9 +55,7 @@ public final class AxolocatorClient implements ClientModInitializer {
         scanCursor=0;activeBlockCursor=0;activeScanChunk=Long.MIN_VALUE;refreshTicks=0;
         Minecraft c=Minecraft.getInstance();
         if(c.level==null||c.player==null)return;
-        if(filter!=SearchFilter.ITEMS&&filter!=SearchFilter.ENTITIES)refreshChunkQueue(c);
-        if(filter!=SearchFilter.BLOCKS&&!query.isBlank())scanDroppedItems(c);
-        if(filter==SearchFilter.ALL||filter==SearchFilter.ENTITIES)scanEntities(c);
+        scanEntities(c);
     }
     private static void resetWorldState(){
         RESULTS.clear();SELECTED.clear();selectionMode=false;SCAN_CHUNKS.clear();SCANNED_CHUNKS.clear();
@@ -124,7 +115,7 @@ public final class AxolocatorClient implements ClientModInitializer {
         RESULTS.entrySet().removeIf(e->e.getValue().type().equals("DROPPED ITEM")&&!active.contains(e.getValue().entityId()));
     }
     private static void scanEntities(Minecraft c){
-        if(c.level==null||filter==SearchFilter.BLOCKS||filter==SearchFilter.ITEMS)return;
+        if(c.level==null)return;
         if(query.isBlank()&&filter!=SearchFilter.ENTITIES)return;
         Set<Integer> active=new HashSet<>();
         for(Entity e:c.level.entitiesForRendering()){
@@ -133,10 +124,10 @@ public final class AxolocatorClient implements ClientModInitializer {
             String id=BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(),label=e.getName().getString();
             if(query.isBlank()||matchesEntityQuery(e,id,label)||normalize(query).equals("axolotl")){
                 active.add(e.getId());
-                putEntityResult("E:"+e.getId(),new SearchResult(e.blockPosition().immutable(),label,"ENTITY",e.getId(),variantColor(e)));
+                putEntityResult("E:"+e.getId(),new SearchResult(e.blockPosition().immutable(),"Axolotl · "+displayVariant(e),"AXOLOTL",e.getId(),variantColor(e)));
             }
         }
-        RESULTS.entrySet().removeIf(e->e.getValue().type().equals("ENTITY")&&!active.contains(e.getValue().entityId()));
+        RESULTS.entrySet().removeIf(e->e.getValue().type().equals("AXOLOTL")&&!active.contains(e.getValue().entityId()));
     }
 
     private static boolean matchesEntityQuery(Entity entity,String id,String label){
@@ -229,6 +220,39 @@ public final class AxolocatorClient implements ClientModInitializer {
         return OUTLINE_COLORS[outlineColorIndex];
     }
     static int entityColor(Entity entity){return variantColor(entity);}
+    private static String displayVariant(Entity entity){
+        String v=variantName(entity);
+        if(v.isBlank())return "Unknown variant";
+        if(v.equals("lucy"))return "Pink (Lucy)";
+        if(v.equals("wild"))return "Brown (Wild)";
+        return Character.toUpperCase(v.charAt(0))+v.substring(1);
+    }
+    static String distance(SearchResult result){
+        Minecraft c=Minecraft.getInstance();
+        if(c.player==null)return "—";
+        double d=Math.sqrt(result.pos().distToCenterSqr(c.player.position()));
+        return String.format(Locale.ROOT,"%.1f blocks",d);
+    }
+    static String nearbyMobSummary(){
+        Minecraft c=Minecraft.getInstance();
+        if(c.level==null||c.player==null)return "Enter a world to scan nearby mobs.";
+        Map<String,Integer> counts=new TreeMap<>();
+        for(Entity e:c.level.entitiesForRendering()){
+            if(e==c.player||e instanceof Player||e instanceof ItemEntity)continue;
+            String id=BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
+            if(e.distanceToSqr(c.player)>64*64)continue;
+            counts.merge(id,1,Integer::sum);
+        }
+        if(counts.isEmpty())return "No other mobs visible within 64 blocks.";
+        StringBuilder b=new StringBuilder("Nearby mobs (64 blocks): ");
+        int n=0;
+        for(var entry:counts.entrySet()){
+            if(n++==5){b.append(" · +").append(counts.size()-5).append(" more");break;}
+            if(n>1)b.append(" · ");
+            b.append(entry.getKey().replace('_',' ')).append(" ×").append(entry.getValue());
+        }
+        return b.toString();
+    }
     static List<String> suggestions(){
         List<String> all=List.of("Blue Axolotl","Pink Axolotl","Cyan Axolotl","Gold Axolotl","Wild Axolotl",
             "Axolotl","Blue Sheep","Pink Sheep","White Sheep","Black Sheep","Brown Sheep","Blue Wolf",
@@ -308,9 +332,9 @@ public final class AxolocatorClient implements ClientModInitializer {
     static String query(){return query;}
     static SearchFilter filter(){return filter;}
     static int resultCount(){return RESULTS.size();}
-    static int scannedChunks(){return SCANNED_CHUNKS.size();}
+    static int scannedChunks(){return 0;}
     enum SearchFilter{
-        ALL("ALL"),BLOCKS("BLOCKS"),ITEMS("DROPS"),ENTITIES("ENTITIES");
+        ALL("ALL"),BLOCKS("BLOCKS"),ITEMS("DROPS"),ENTITIES("AXOLOTLS");
         private final String label;SearchFilter(String s){label=s;}String label(){return label;}
     }
     record SearchResult(BlockPos pos,String name,String type,int entityId,int color){}
