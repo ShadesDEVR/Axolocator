@@ -2,6 +2,7 @@ package dev.axolocator.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.List;
 public final class AxolocatorScreen extends Screen {
     private static final int PW=560, PH=430, RH=38;
     private int px,py,scroll;
+    private EditBox searchBox;
     public AxolocatorScreen(){ super(Component.literal("Axolocator")); }
 
     private void text(GuiGraphicsExtractor g,String s,int x,int y,int c){ g.text(font,s,x,y,c); }
@@ -19,6 +21,13 @@ public final class AxolocatorScreen extends Screen {
     @Override protected void init(){
         px=Math.max(12,(width-Math.min(PW,width-24))/2);
         py=Math.max(12,(height-Math.min(PH,height-24))/2);
+        int w=Math.min(PW,width-24);
+        searchBox=new EditBox(font,px+20,py+60,w-40,22,Component.literal("Axolotl search"));
+        searchBox.setMaxLength(80);
+        searchBox.setHint(Component.literal("Try: axolotl, pink axolotl, blue axolotl, wild axolotl"));
+        searchBox.setValue(AxolocatorClient.query());
+        searchBox.setResponder(AxolocatorClient::setQuery);
+        addRenderableWidget(searchBox);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g){
         int w=Math.min(PW,width-24),h=Math.min(PH,height-24),x=px,y=py;
@@ -30,17 +39,17 @@ public final class AxolocatorScreen extends Screen {
         text(g,"Press = to open  ·  Change the key in Options > Controls",x+20,y+51,0xFF718BA3);
 
         button(g,"RESCAN",x+w-112,y+17,92,27,0xFF205A64);
-        button(g,"SELECT ALL",x+20,y+83,92,27,0xFF24475A);
-        button(g,"CLEAR SELECTION",x+120,y+83,126,27,0xFF24475A);
-        button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",x+254,y+83,126,27,
+        button(g,"SELECT ALL",x+20,y+92,92,27,0xFF24475A);
+        button(g,"CLEAR SELECTION",x+120,y+92,126,27,0xFF24475A);
+        button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",x+254,y+92,126,27,
                 AxolocatorClient.highlightsEnabled()?0xFF176B60:0xFF60404A);
-        button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),x+388,y+83,152,27,0xFF24475A);
+        button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),x+388,y+92,152,27,0xFF24475A);
 
-        g.fill(x+20,y+122,x+w-20,y+123,0xFF304657);
-        text(g,"AXOLOTLS FOUND",x+22,y+134,0xFF83A6BE);
-        text(g,"VARIANT COLOUR OUTLINES",x+w-210,y+134,0xFF83A6BE);
+        g.fill(x+20,y+130,x+w-20,y+131,0xFF304657);
+        text(g,"AXOLOTLS FOUND",x+22,y+142,0xFF83A6BE);
+        text(g,"VARIANT COLOUR OUTLINES",x+w-210,y+142,0xFF83A6BE);
         List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
-        int top=y+154, visible=Math.max(0,Math.min(6,(h-205)/RH));
+        int top=y+162, visible=Math.max(0,Math.min(6,(h-213)/RH));
         if(rs.isEmpty()){
             text(g,"No axolotls detected yet.",x+26,top+25,0xFFE6F4FA);
             text(g,"Move near loaded water areas, then press RESCAN.",x+26,top+44,0xFF88A4BA);
@@ -73,14 +82,14 @@ public final class AxolocatorScreen extends Screen {
         double mx=click.x(),my=click.y();
         int w=Math.min(PW,width-24),x=px,y=py;
         if(mx>=x+w-112&&mx<=x+w-20&&my>=y+17&&my<=y+44){AxolocatorClient.rescan();scroll=0;return true;}
-        if(my>=y+83&&my<=y+110){
+        if(my>=y+92&&my<=y+119){
             if(mx>=x+20&&mx<=x+112)AxolocatorClient.selectAll();
             else if(mx>=x+120&&mx<=x+246)AxolocatorClient.clearSelection();
             else if(mx>=x+254&&mx<=x+380)AxolocatorClient.toggleHighlights();
             else if(mx>=x+388&&mx<=x+540)AxolocatorClient.cycleOutlineColor();
             return true;
         }
-        int top=y+154;
+        int top=y+162;
         if(mx>=x+20&&mx<=x+w-20&&my>=top&&my<y+Math.min(PH,height-24)-57){
             int index=scroll+(int)((my-top)/RH);
             List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
