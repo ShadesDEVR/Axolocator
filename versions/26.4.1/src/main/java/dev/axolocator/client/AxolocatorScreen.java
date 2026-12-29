@@ -1,124 +1,97 @@
 package dev.axolocator.client;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import java.util.List;
-public final class AxolocatorScreen extends Screen{
-    private static final int PW=500,PH=420,RH=25;
-    private EditBox searchBox;private int px,py,scroll;
-    public AxolocatorScreen(){super(Component.literal("Axolocator"));}
-    @Override protected void init(){
-        px=Math.max(12,(width-Math.min(PW,width-24))/2);py=Math.max(12,(height-Math.min(PH,height-24))/2);
-        int w=Math.min(PW,width-24);
-        searchBox=new EditBox(font,px+18,py+59,w-132,22,Component.literal("Search"));
-        searchBox.setMaxLength(80);searchBox.setHint(Component.literal("Search multiple names with commas: diamond, zombie, chest..."));
-        searchBox.setValue(AxolocatorClient.query());searchBox.setResponder(AxolocatorClient::setQuery);
-        addRenderableWidget(searchBox);setFocused(searchBox);searchBox.setFocused(true);
-    }
-    private void text(GuiGraphicsExtractor g,String s,int x,int y,int c){g.text(font,s,x,y,c);}
+
+public final class AxolocatorScreen extends Screen {
+    private static final int PW=560, PH=430, RH=38;
+    private int px,py,scroll;
+    public AxolocatorScreen(){ super(Component.literal("Axolocator")); }
+
+    private void text(GuiGraphicsExtractor g,String s,int x,int y,int c){ g.text(font,s,x,y,c); }
     private void button(GuiGraphicsExtractor g,String s,int x,int y,int w,int h,int color){
-        g.fill(x,y,x+w,y+h,color);text(g,s,x+(w-font.width(s))/2,y+8,0xFFEAF7FF);
+        g.fill(x,y,x+w,y+h,color);
+        text(g,s,x+(w-font.width(s))/2,y+(h-9)/2,0xFFF0FAFF);
+    }
+    @Override protected void init(){
+        px=Math.max(12,(width-Math.min(PW,width-24))/2);
+        py=Math.max(12,(height-Math.min(PH,height-24))/2);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g){
         int w=Math.min(PW,width-24),h=Math.min(PH,height-24),x=px,y=py;
-        g.fill(0,0,width,height,0x99040A13);g.fill(x,y,x+w,y+h,0xF0121D2C);
-        g.fill(x,y,x+w,y+4,0xFF20D6C7);g.fill(x,y+4,x+w,y+5,0xFF2D4258);
-        text(g,"ITEM FINDER",x+18,y+15,0xFFFFFFFF);
-        text(g,"Search blocks, drops and entities · Separate names with commas",x+18,y+31,0xFF8EA8C2);
-        text(g,"DEFAULT KEY:  =   ·   Rebind in Options > Controls",x+18,y+45,0xFF6E849C);
-        int rx=x+w-104;g.fill(rx,y+58,rx+86,y+82,0xFF244054);text(g,"RESCAN",rx+21,y+66,0xFFBDFBF3);
-        List<String> hints=AxolocatorClient.suggestions();
-        text(g,"SUGGESTIONS",x+18,y+85,0xFF6F8DA7);
-        int suggestionWidth=Math.max(48,(w-140)/2);
-        for(int i=0;i<hints.size();i++){int sx=x+112+i*(suggestionWidth+8);g.fill(sx,y+81,sx+suggestionWidth,y+105,0xFF20394C);
-            String hint=hints.get(i);while(!hint.isEmpty()&&font.width(hint)>suggestionWidth-12)hint=hint.substring(0,hint.length()-1);
-            text(g,hint,sx+6,y+88,0xFFBDFBF3);}
-        String[] tabs={"ALL","BLOCKS","DROPS","ENTITIES"};
-        for(int i=0;i<4;i++){int tx=x+18+i*90;boolean active=AxolocatorClient.filter().label().equals(tabs[i]);
-            g.fill(tx,y+112,tx+82,y+134,active?0xFF176B6A:0xFF1B2B3C);text(g,tabs[i],tx+22,y+119,active?0xFFFFFFFF:0xFF91A8BD);}
-        button(g,"SELECT ALL",x+18,y+139,80,24,0xFF244054);
-        button(g,"CLEAR SEL",x+104,y+139,78,24,0xFF244054);
-        button(g,"CLEAR SEARCH",x+188,y+139,92,24,0xFF5B3943);
-        button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",x+286,y+139,106,24,
-            AxolocatorClient.highlightsEnabled()?0xFF176B6A:0xFF5B3943);
-        button(g,"COLOR: "+AxolocatorClient.outlineColorName(),x+398,y+139,84,24,0xFF244054);
-        text(g,"QUICK CATALOG",x+20,y+176,0xFF7F9AB4);
-        button(g,"ORES",x+112,y+170,66,24,0xFF244054);
-        button(g,"STORAGE",x+183,y+170,76,24,0xFF244054);
-        button(g,"REDSTONE",x+264,y+170,82,24,0xFF244054);
-        button(g,"MOBS",x+351,y+170,62,24,0xFF244054);
-        button(g,"ANIMALS",x+418,y+170,64,24,0xFF244054);
-        g.fill(x+18,y+200,x+w-18,y+201,0xFF304357);
-        text(g,"MATCHES",x+20,y+207,0xFF7F9AB4);text(g,"COORDINATES",x+w-160,y+207,0xFF7F9AB4);
+        g.fill(0,0,width,height,0x99030A12);
+        g.fill(x,y,x+w,y+h,0xF0111D2A);
+        g.fill(x,y,x+w,y+5,0xFF35D9CF);
+        text(g,"AXOLOCATOR",x+20,y+17,0xFFFFFFFF);
+        text(g,"AXOLOTL RADAR  ·  LIVE VARIANT TRACKING",x+20,y+35,0xFF8EA9C1);
+        text(g,"Press = to open  ·  Change the key in Options > Controls",x+20,y+51,0xFF718BA3);
+
+        button(g,"RESCAN",x+w-112,y+17,92,27,0xFF205A64);
+        button(g,"SELECT ALL",x+20,y+83,92,27,0xFF24475A);
+        button(g,"CLEAR SELECTION",x+120,y+83,126,27,0xFF24475A);
+        button(g,AxolocatorClient.highlightsEnabled()?"HIGHLIGHTS ON":"HIGHLIGHTS OFF",x+254,y+83,126,27,
+                AxolocatorClient.highlightsEnabled()?0xFF176B60:0xFF60404A);
+        button(g,"OUTLINE: "+AxolocatorClient.outlineColorName(),x+388,y+83,152,27,0xFF24475A);
+
+        g.fill(x+20,y+122,x+w-20,y+123,0xFF304657);
+        text(g,"AXOLOTLS FOUND",x+22,y+134,0xFF83A6BE);
+        text(g,"VARIANT COLOUR OUTLINES",x+w-210,y+134,0xFF83A6BE);
         List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
-        int top=y+223,visible=Math.min(6,Math.max(0,(h-263)/RH));
+        int top=y+154, visible=Math.max(0,Math.min(6,(h-205)/RH));
         if(rs.isEmpty()){
-            String status=AxolocatorClient.filter()==AxolocatorClient.SearchFilter.ENTITIES
-                ?"Showing loaded mobs and entities. Search a name to filter."
-                :"Type a name to search. Try cow, zombie, diamond, or chest.";
-            text(g,status,x+24,top+28,0xFF9AB0C6);
-            text(g,"Only client-loaded nearby entities and chunks are searched.",x+24,top+46,0xFF637D96);
-        }else for(int i=0;i<visible&&i+scroll<rs.size();i++){
-            var r=rs.get(i+scroll);int ry=top+i*RH;
-            boolean active=AxolocatorClient.selectionMode()?AxolocatorClient.isSelected(r):true;
-            g.fill(x+18,ry,x+w-18,ry+RH-2,0xFF192A3A);
-            g.fill(x+22,ry+8,x+33,ry+19,active?0xFF20D6C7:0xFF42566B);
-            if(active)text(g,"✓",x+23,ry+7,0xFF071A22);
-            text(g,r.name(),x+42,ry+5,0xFFF1F6FC);text(g,r.type(),x+42,ry+16,0xFF7894AE);
-            BlockPos p=r.pos();text(g,p.getX()+"  "+p.getY()+"  "+p.getZ(),x+w-160,ry+9,0xFFBDFBF3);
+            text(g,"No axolotls detected yet.",x+26,top+25,0xFFE6F4FA);
+            text(g,"Move near loaded water areas, then press RESCAN.",x+26,top+44,0xFF88A4BA);
+            text(g,"Axolocator can only detect entities currently loaded by your client.",x+26,top+64,0xFF68849B);
+        } else {
+            for(int i=0;i<visible&&i+scroll<rs.size();i++){
+                var r=rs.get(i+scroll); int ry=top+i*RH;
+                boolean selected=!AxolocatorClient.selectionMode()||AxolocatorClient.isSelected(r);
+                int c=r.color();
+                g.fill(x+20,ry,x+w-20,ry+RH-3,selected?0xFF1C3040:0xFF172431);
+                g.fill(x+27,ry+9,x+43,ry+25,c);
+                text(g,selected?"✓":"○",x+48,ry+7,selected?0xFFBDFBF3:0xFF6E8799);
+                text(g,r.name(),x+70,ry+6,0xFFF0F8FC);
+                text(g,AxolocatorClient.distance(r),x+70,ry+21,0xFF8AA8BE);
+                text(g,"X "+r.pos().getX()+"  Y "+r.pos().getY()+"  Z "+r.pos().getZ(),
+                        x+w-225,ry+13,0xFFBDFBF3);
+            }
         }
-        int fy=y+h-26;g.fill(x+18,fy-7,x+w-18,fy-6,0xFF304357);
-        text(g,AxolocatorClient.resultCount()+" results · "+AxolocatorClient.scannedChunks()+" chunks scanned",x+18,fy,0xFF7894AE);
-        text(g,"Click rows to select multiple · ESC closes",x+w-250,fy,0xFF7894AE);
+        int footer=y+h-57;
+        g.fill(x+20,footer,x+w-20,footer+1,0xFF304657);
+        String nearby=AxolocatorClient.nearbyMobSummary();
+        text(g,nearby,x+22,footer+10,0xFF9AB5C9);
+        text(g,rs.size()+" axolotl(s) · sorted nearest first · click a row to isolate highlights",
+                x+22,footer+29,0xFF718BA3);
         super.extractRenderState(g);
     }
-    @Override public boolean mouseClicked(MouseButtonEvent click,boolean doubleClick){double mx=click.x(),my=click.y();int button=click.button();
-        if(button==0){
-            int w=Math.min(PW,width-24),x=px,y=py;
-            if(mx>=x+w-104&&mx<=x+w-18&&my>=y+58&&my<=y+82){AxolocatorClient.rescan();return true;}
-            if(my>=y+81&&my<=y+105){List<String> hints=AxolocatorClient.suggestions();int suggestionWidth=Math.max(48,(w-140)/2);
-                for(int i=0;i<hints.size();i++){int sx=x+112+i*(suggestionWidth+8);if(mx>=sx&&mx<=sx+suggestionWidth){
-                    AxolocatorClient.chooseSuggestion(hints.get(i));if(searchBox!=null){searchBox.setValue(hints.get(i));searchBox.setFocused(true);setFocused(searchBox);}return true;}}}
-            if(my>=y+112&&my<=y+134){
-                if(mx>=x+18&&mx<=x+100)AxolocatorClient.setFilter(AxolocatorClient.SearchFilter.ALL);
-                if(mx>=x+108&&mx<=x+190)AxolocatorClient.setFilter(AxolocatorClient.SearchFilter.BLOCKS);
-                if(mx>=x+198&&mx<=x+280)AxolocatorClient.setFilter(AxolocatorClient.SearchFilter.ITEMS);
-                if(mx>=x+288&&mx<=x+370)AxolocatorClient.setFilter(AxolocatorClient.SearchFilter.ENTITIES);
-                return true;
-            }
-            if(my>=y+139&&my<=y+163){
-                if(mx>=x+18&&mx<=x+98)AxolocatorClient.selectAll();
-                else if(mx>=x+104&&mx<=x+182)AxolocatorClient.clearSelection();
-                else if(mx>=x+188&&mx<=x+280){
-                    AxolocatorClient.clearSearch();if(searchBox!=null)searchBox.setValue("");
-                }else if(mx>=x+286&&mx<=x+392)AxolocatorClient.toggleHighlights();
-                else if(mx>=x+398&&mx<=x+482)AxolocatorClient.cycleOutlineColor();
-                return true;
-            }
-            if(my>=y+170&&my<=y+194){
-                String preset=null;
-                if(mx>=x+112&&mx<=x+178)preset="diamond,emerald,iron,gold,ancient_debris";
-                else if(mx>=x+183&&mx<=x+259)preset="chest,barrel,shulker";
-                else if(mx>=x+264&&mx<=x+346)preset="redstone,hopper,dispenser,observer";
-                else if(mx>=x+351&&mx<=x+413)preset="zombie,skeleton,creeper,spider";
-                else if(mx>=x+418&&mx<=x+482)preset="cow,pig,sheep,chicken,horse";
-                if(preset!=null&&searchBox!=null)searchBox.setValue(preset);
-                return true;
-            }
-            int top=y+223;
-            if(mx>=x+18&&mx<=x+w-18&&my>=top&&my<y+Math.min(PH,height-24)-34){
-                int index=scroll+(int)((my-top)/RH);List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
-                if(index>=0&&index<rs.size())AxolocatorClient.toggleSelection(rs.get(index));
-                return true;
-            }
+
+    @Override public boolean mouseClicked(MouseButtonEvent click,boolean doubleClick){
+        if(click.button()!=0)return super.mouseClicked(click,doubleClick);
+        double mx=click.x(),my=click.y();
+        int w=Math.min(PW,width-24),x=px,y=py;
+        if(mx>=x+w-112&&mx<=x+w-20&&my>=y+17&&my<=y+44){AxolocatorClient.rescan();scroll=0;return true;}
+        if(my>=y+83&&my<=y+110){
+            if(mx>=x+20&&mx<=x+112)AxolocatorClient.selectAll();
+            else if(mx>=x+120&&mx<=x+246)AxolocatorClient.clearSelection();
+            else if(mx>=x+254&&mx<=x+380)AxolocatorClient.toggleHighlights();
+            else if(mx>=x+388&&mx<=x+540)AxolocatorClient.cycleOutlineColor();
+            return true;
+        }
+        int top=y+154;
+        if(mx>=x+20&&mx<=x+w-20&&my>=top&&my<y+Math.min(PH,height-24)-57){
+            int index=scroll+(int)((my-top)/RH);
+            List<AxolocatorClient.SearchResult> rs=AxolocatorClient.results();
+            if(index>=0&&index<rs.size())AxolocatorClient.toggleSelection(rs.get(index));
+            return true;
         }
         return super.mouseClicked(click,doubleClick);
     }
-    @Override public boolean mouseScrolled(double mx,double my,double h,double v){
+    @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
         int max=Math.max(0,AxolocatorClient.results().size()-6);
-        scroll=Math.max(0,Math.min(max,scroll-(int)Math.signum(v)*3));return true;
+        scroll=Math.max(0,Math.min(max,scroll-(int)Math.signum(vertical)*3));
+        return true;
     }
 }
