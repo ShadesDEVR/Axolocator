@@ -40,10 +40,10 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->dispatcher.register(
             LiteralArgumentBuilder.literal("axolocator")
                 .executes(ctx->{ctx.getSource().getClient().gui.setScreen(new AxolocatorScreen());return 1;})
-                .then(ClientCommandManager.literal("toggle").executes(ctx->{toggleHighlights();ctx.getSource().sendFeedback(Component.literal("Axolocator highlights "+(highlightsEnabled?"ON":"OFF")));return 1;}))
-                .then(ClientCommandManager.literal("scan").executes(ctx->{rescan();ctx.getSource().sendFeedback(Component.literal("Axolocator scan refreshed."));return 1;}))
-                .then(ClientCommandManager.literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
-                .then(ClientCommandManager.literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
+                .then(LiteralArgumentBuilder.literal("toggle").executes(ctx->{toggleHighlights();ctx.getSource().sendFeedback(Component.literal("Axolocator highlights "+(highlightsEnabled?"ON":"OFF")));return 1;}))
+                .then(LiteralArgumentBuilder.literal("scan").executes(ctx->{rescan();ctx.getSource().sendFeedback(Component.literal("Axolocator scan refreshed."));return 1;}))
+                .then(LiteralArgumentBuilder.literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
+                .then(LiteralArgumentBuilder.literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
         ));
         AxolocatorWorldRenderer.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{
