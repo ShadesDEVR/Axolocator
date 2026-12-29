@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
@@ -38,12 +39,12 @@ public final class AxolocatorClient implements ClientModInitializer {
         openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.open",InputConstants.Type.KEYBOARD,61,CATEGORY));
 toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.toggle_highlights",InputConstants.Type.KEYBOARD,72,CATEGORY));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->dispatcher.register(
-            LiteralArgumentBuilder.literal("axolocator")
-                .executes(ctx->{ctx.getSource().getClient().gui.setScreen(new AxolocatorScreen());return 1;})
-                .then(LiteralArgumentBuilder.literal("toggle").executes(ctx->{toggleHighlights();ctx.getSource().sendFeedback(Component.literal("Axolocator highlights "+(highlightsEnabled?"ON":"OFF")));return 1;}))
-                .then(LiteralArgumentBuilder.literal("scan").executes(ctx->{rescan();ctx.getSource().sendFeedback(Component.literal("Axolocator scan refreshed."));return 1;}))
-                .then(LiteralArgumentBuilder.literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
-                .then(LiteralArgumentBuilder.literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
+            LiteralArgumentBuilder.<FabricClientCommandSource>literal("axolocator")
+                .executes(ctx->{Minecraft.getInstance().gui.setScreen(new AxolocatorScreen());return 1;})
+                .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("toggle").executes(ctx->{toggleHighlights();ctx.getSource().sendFeedback(Component.literal("Axolocator highlights "+(highlightsEnabled?"ON":"OFF")));return 1;}))
+                .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("scan").executes(ctx->{rescan();ctx.getSource().sendFeedback(Component.literal("Axolocator scan refreshed."));return 1;}))
+                .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
+                .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
         ));
         AxolocatorWorldRenderer.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{
