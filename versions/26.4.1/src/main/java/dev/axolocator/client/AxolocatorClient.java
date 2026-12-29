@@ -3,6 +3,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -16,7 +20,7 @@ import java.util.*;
 
 public final class AxolocatorClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY=KeyMapping.Category.register(Identifier.fromNamespaceAndPath("axolocator","main"));
-    private static KeyMapping openKey;
+    private static KeyMapping openKey,toggleKey;
     private static final int BLOCKS_PER_TICK=12288, MAX_RESULTS=300;
     private static final List<Long> SCAN_CHUNKS=new ArrayList<>();
     private static final Set<Long> SCANNED_CHUNKS=new HashSet<>();
@@ -33,9 +37,19 @@ public final class AxolocatorClient implements ClientModInitializer {
 
     @Override public void onInitializeClient(){
         openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.open",InputConstants.Type.KEYBOARD,61,CATEGORY));
+toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.toggle_highlights",InputConstants.Type.KEYBOARD,GLFW.GLFW_KEY_H,CATEGORY));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher,registryAccess)->dispatcher.register(
+            ClientCommandManager.literal("axolocator")
+                .executes(ctx->{ctx.getSource().getClient().gui.setScreen(new AxolocatorScreen());return 1;})
+                .then(ClientCommandManager.literal("toggle").executes(ctx->{toggleHighlights();ctx.getSource().sendFeedback(Component.literal("Axolocator highlights "+(highlightsEnabled?"ON":"OFF")));return 1;}))
+                .then(ClientCommandManager.literal("scan").executes(ctx->{rescan();ctx.getSource().sendFeedback(Component.literal("Axolocator scan refreshed."));return 1;}))
+                .then(ClientCommandManager.literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
+                .then(ClientCommandManager.literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
+        ));
         AxolocatorWorldRenderer.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(openKey.consumeClick())client.gui.setScreen(new AxolocatorScreen());
+            while(toggleKey.consumeClick())toggleHighlights();
             if(client.level==null||client.player==null){resetWorldState();return;}
             if(query.isBlank()&&filter!=SearchFilter.ENTITIES)return;
             refreshTicks++;
@@ -191,11 +205,16 @@ public final class AxolocatorClient implements ClientModInitializer {
                 }
                 if(candidate.isBlank())candidate=value.toString();
                 candidate=normalize(candidate);
-                if(fallback.isEmpty())fallback=candidate;
-                if(isKnownColor(candidate))return candidate;
+                if(isKnownColor(candidate))return canonicalColor(candidate);
+                if(fallback.isEmpty() && methodName.equals("getVariant"))fallback=candidate;
             }catch(ReflectiveOperationException|RuntimeException ignored){}
         }
-        return fallback;
+        return isKnownColor(fallback)?canonicalColor(fallback):"";
+    }
+    private static String canonicalColor(String value){
+        for(String color:new String[]{"white","black","pink","lucy","wild","brown","gold","yellow","cyan","blue","red","green","gray","grey","purple","magenta","orange"})
+            if(value.equals(color)||value.endsWith(color))return color;
+        return value;
     }
     private static boolean isKnownColor(String value){
         for(String color:new String[]{"blue","pink","lucy","cyan","gold","yellow","wild","brown",
@@ -205,12 +224,12 @@ public final class AxolocatorClient implements ClientModInitializer {
     }
     private static int variantColor(Entity entity){
         String v=variantName(entity);
+        if(v.equals("white")||v.endsWith("white"))return 0xFFF4F4F4;
         if(v.contains("blue"))return 0xFF368CFF;
         if(v.contains("lucy")||v.contains("pink"))return 0xFFFF82C8;
         if(v.contains("cyan"))return 0xFF38E4E8;
         if(v.contains("gold")||v.contains("yellow"))return 0xFFFFD34E;
         if(v.contains("wild")||v.contains("brown"))return 0xFFB77A45;
-        if(v.contains("white"))return 0xFFF4F4F4;
         if(v.contains("black"))return 0xFF34343B;
         if(v.contains("red"))return 0xFFFF4545;
         if(v.contains("green"))return 0xFF54D66B;
