@@ -299,7 +299,7 @@ public final class AxolocatorClient implements ClientModInitializer {
         if(c.player!=null)out.sort(Comparator.comparingDouble(r->r.pos().distToCenterSqr(c.player.position())));
         return out;
     }
-    static String key(SearchResult r){return r.type().equals("BLOCK")?"B:"+r.pos():r.type().equals("ENTITY")?"E:"+r.entityId():"I:"+r.entityId();}
+    static String key(SearchResult r){return r.type().equals("BLOCK")?"B:"+r.pos():r.type().equals("AXOLOTL")?"E:"+r.entityId():"I:"+r.entityId();}
     static void toggleSelection(SearchResult r){
         if(!selectionMode){selectionMode=true;SELECTED.clear();}
         String k=key(r);if(!SELECTED.add(k))SELECTED.remove(k);
