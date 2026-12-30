@@ -13,6 +13,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.ChatFormatting;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,6 +51,42 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
                 .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("on").executes(ctx->{highlightsEnabled=true;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights ON"));return 1;}))
                 .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("off").executes(ctx->{highlightsEnabled=false;ctx.getSource().sendFeedback(Component.literal("Axolocator highlights OFF"));return 1;}))
         ));
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipFlag, lines) -> {
+            if (!stack.is(Items.AXOLOTL_BUCKET)) return;
+            Object variantValue = stack.get(DataComponents.AXOLOTL_VARIANT);
+            String variant = serializedVariant(variantValue);
+            if (variant.isBlank()) variant = "unknown";
+            String color = switch (variant) {
+                case "lucy" -> "Pink";
+                case "wild" -> "Brown";
+                case "gold" -> "Gold";
+                case "cyan" -> "Cyan";
+                case "blue" -> "Blue";
+                default -> "Unknown";
+            };
+            ChatFormatting colorStyle = switch (variant) {
+                case "lucy" -> ChatFormatting.LIGHT_PURPLE;
+                case "wild" -> ChatFormatting.GOLD;
+                case "gold" -> ChatFormatting.YELLOW;
+                case "cyan" -> ChatFormatting.AQUA;
+                case "blue" -> ChatFormatting.BLUE;
+                default -> ChatFormatting.WHITE;
+            };
+            String rarity = variant.equals("blue")
+                    ? "Ultra Rare · 1 in 1,200 natural spawns"
+                    : (variant.equals("unknown") ? "Unknown rarity" : "Common · about 1 in 4 natural spawns");
+            int insertAt = lines.size();
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i).getString().toLowerCase(Locale.ROOT);
+                if (line.matches(".*\\b[0-9]+(?:\\.[0-9]+)?[kmb]\\b.*") || line.contains("$")) {
+                    insertAt = i + 1;
+                    break;
+                }
+            }
+            lines.add(insertAt++, Component.literal("Axolotl colour: " + color).withStyle(colorStyle));
+            lines.add(insertAt++, Component.literal("Type: " + (color.equals("Unknown") ? "Axolotl" : color + " Axolotl")).withStyle(ChatFormatting.GRAY));
+            lines.add(insertAt, Component.literal("Rarity: " + rarity).withStyle(variant.equals("blue") ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
+        });
         AxolocatorWorldRenderer.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             while(openKey.consumeClick())client.gui.setScreen(new AxolocatorScreen());
@@ -57,7 +98,7 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
             if(client.player.tickCount%5==0)scanEntities(client);
         });
     }
-    static void setQuery(String value){
+    private static String serializedVariant(Object value) {\n        if (value == null) return "";\n        try { Object name = value.getClass().getMethod("getSerializedName").invoke(value); if (name != null) return name.toString().toLowerCase(Locale.ROOT); } catch (ReflectiveOperationException | RuntimeException ignored) {}\n        return value.toString().toLowerCase(Locale.ROOT);\n    }\n\n    static void setQuery(String value){
         String next=value==null?"":value.trim();
         if(next.equals(query))return;
         query=next;restartSearch();
