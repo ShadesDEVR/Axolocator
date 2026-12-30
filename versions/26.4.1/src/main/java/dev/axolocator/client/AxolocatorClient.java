@@ -277,7 +277,7 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
         if(v.equals("white")||v.endsWith("white"))return 0xFFF4F4F4;
         if(v.contains("blue"))return 0xFF368CFF;
         if(v.contains("lucy")||v.contains("pink"))return 0xFFFF82C8;
-        if(v.contains("cyan"))return 0xFF38E4E8;
+        if(v.contains("cyan"))return 0xFFF4F4F4;
         if(v.contains("gold")||v.contains("yellow"))return 0xFFFFD34E;
         if(v.contains("wild")||v.contains("brown"))return 0xFFB77A45;
         if(v.contains("black"))return 0xFF34343B;
