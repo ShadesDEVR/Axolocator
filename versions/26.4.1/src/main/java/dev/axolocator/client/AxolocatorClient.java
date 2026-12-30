@@ -98,7 +98,16 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
             if(client.player.tickCount%5==0)scanEntities(client);
         });
     }
-    private static String serializedVariant(Object value) {\n        if (value == null) return "";\n        try { Object name = value.getClass().getMethod("getSerializedName").invoke(value); if (name != null) return name.toString().toLowerCase(Locale.ROOT); } catch (ReflectiveOperationException | RuntimeException ignored) {}\n        return value.toString().toLowerCase(Locale.ROOT);\n    }\n\n    static void setQuery(String value){
+    private static String serializedVariant(Object value) {
+        if (value == null) return "";
+        try {
+            Object name = value.getClass().getMethod("getSerializedName").invoke(value);
+            if (name != null) return name.toString().toLowerCase(Locale.ROOT);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+        return value.toString().toLowerCase(Locale.ROOT);
+    }
+
+    static void setQuery(String value){
         String next=value==null?"":value.trim();
         if(next.equals(query))return;
         query=next;restartSearch();
