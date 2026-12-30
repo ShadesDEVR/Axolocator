@@ -236,7 +236,7 @@ toggleKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.axolocator.tog
         if(v.contains("gray")||v.contains("grey"))return 0xFF9AA3AD;
         if(v.contains("purple")||v.contains("magenta"))return 0xFFB56CFF;
         if(v.contains("orange"))return 0xFFFF9638;
-        return OUTLINE_COLORS[outlineColorIndex];
+        return 0xFFF4F4F4; // Unknown/pale axolotl variants default to white instead of cyan.
     }
     static int entityColor(Entity entity){return variantColor(entity);}
     private static String displayVariant(Entity entity){
